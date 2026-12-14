@@ -340,7 +340,7 @@
       function setMenu(open) {
         body.classList.toggle("menu-open", open);
         btn.setAttribute("aria-expanded", open ? "true" : "false");
-        if (here < 0) body.classList.toggle("name-right", open);   // home page: name slides right
+        
       }
       btn.addEventListener("click", function (e) {
         e.stopPropagation();

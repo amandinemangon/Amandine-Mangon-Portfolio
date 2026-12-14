@@ -62,7 +62,7 @@
 
     /* photo on the left (stays put while the text scrolls), text on the right */
     .about {
-      width: calc(var(--photo-w) + var(--gap) + var(--text-w));
+      width: var(--text-w);
       margin: 0 auto;
       padding: 9vh 0 14vh;
       display: flex;
@@ -135,7 +135,6 @@
     <div class="about">
 
       <!-- PHOTO: put your picture in a folder called "about", named amandine.jpeg -->
-      <div class="photo">
         <img src="about/amandine.jpeg" alt="Amandine Mangon"
              onerror="this.outerHTML='<div class=&quot;placeholder&quot;>Photo</div>'">
       </div>
