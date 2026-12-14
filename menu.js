@@ -1,8 +1,8 @@
 /* =====================================================================
    MENU — the one list of every page on the site.
 
-   Used by the homepage menu AND by the menu that drops down when you
-   hover over AMANDINE MANGON on every other page.
+   Used by the homepage menu AND by the menu on every other page
+   (the ☰ icon at the top left, next to the page title).
 
    Each line:  [ "Label", "link.html", indent ]
    indent: 0 = section, 1 = sub page, 2 = project
@@ -30,41 +30,58 @@ var MENU = [
 ];
 
 /* =====================================================================
-   Hover menu for every page except the homepage:
-   hover over AMANDINE MANGON (top right) and the menu drops down under it,
-   lined up on the right — a mirror of the homepage menu on the left.
-   Clicking the name still goes home.
+   Menu for every page except the homepage: a ☰ icon at the top left,
+   right before the page title (same place as on the homepage).
+   Hover over it or click/tap it and the menu opens under the title.
+   AMANDINE MANGON stays at the top right and goes home.
    (Nothing below here needs changing.)
    ===================================================================== */
 
 (function () {
   function build() {
     if (document.body.classList.contains("home")) return;   // homepage has its own menu
-    var name = document.querySelector(".site-name");
-    if (!name) return;
+    var nav = document.querySelector(".section-nav");
+    if (!nav) return;
 
     var css = document.createElement("style");
     css.textContent =
-      ".hover-menu {" +
-      "  position: fixed; z-index: 60; margin: 0; list-style: none;" +
-      "  text-align: right; background: #fff;" +
-      "  padding: 0.35em 0 0.6em 1em;" +
-      "  max-height: calc(100vh - 2 * var(--pad-y, 30px) - 2em); overflow-y: auto; scrollbar-width: none;" +
+      /* the title moves right to make room for the icon, like on the homepage */
+      ".section-nav { left: calc(var(--pad-x, 30px) + 2.1em) !important; }" +
+      ".side-menu-btn {" +
+      "  position: fixed; z-index: 61; top: var(--pad-y, 30px); left: var(--pad-x, 30px);" +
+      "  height: 1.25em; width: 1.05em; padding: 0; border: 0; background: none; cursor: pointer;" +
+      "  display: flex; flex-direction: column; justify-content: center; gap: 0.155em;" +
+      "}" +
+      ".side-menu-btn::before { content: ''; position: absolute; inset: -12px; }" +
+      ".side-menu-btn span { display: block; height: 0.17em; background: #000; }" +
+      ".side-menu {" +
+      "  position: fixed; z-index: 60; margin: 0; list-style: none; background: #fff;" +
+      "  left: calc(var(--pad-x, 30px) + 2.1em); padding: 0.35em 1em 0.6em 0;" +
+      "  max-height: calc(100vh - 6em); overflow-y: auto; scrollbar-width: none;" +
       "  opacity: 0; visibility: hidden;" +
       "  transition: opacity 0.3s ease, visibility 0s linear 0.3s;" +
       "}" +
-      ".hover-menu::-webkit-scrollbar { display: none; }" +
-      ".hover-menu.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease, visibility 0s; }" +
-      ".hover-menu li { padding-right: calc(var(--depth, 0) * 1.35em); white-space: nowrap; }" +
-      ".hover-menu a { color: inherit; text-decoration: none; }" +
-      ".hover-menu a:hover, .hover-menu a.here {" +
+      ".side-menu::-webkit-scrollbar { display: none; }" +
+      ".side-menu.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease, visibility 0s; }" +
+      ".side-menu li { padding-left: calc(var(--depth, 0) * 1.35em); white-space: nowrap; }" +
+      ".side-menu a { color: inherit; text-decoration: none; }" +
+      ".side-menu a:hover, .side-menu a.here {" +
       "  text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.18em;" +
-      "}" +
-      "@media (hover: none) { .hover-menu { display: none; } }";
+      "}";
     document.head.appendChild(css);
 
+    // the ☰ icon
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "side-menu-btn";
+    btn.setAttribute("aria-label", "Menu");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = "<span></span><span></span><span></span>";
+    document.body.appendChild(btn);
+
+    // the menu
     var menu = document.createElement("ul");
-    menu.className = "hover-menu";
+    menu.className = "side-menu";
     menu.setAttribute("aria-label", "Menu");
     var links = MENU.map(function (m) {
       var li = document.createElement("li");
@@ -81,13 +98,12 @@ var MENU = [
 
     // underline the page you're on
     function markHere() {
-      var exact = null, sameFile = null;
+      var exact = null, exactDepth = -1, sameFile = null;
       links.forEach(function (a, i) {
         a.classList.remove("here");
         if (a.pathname !== location.pathname) return;
         if (!sameFile) sameFile = a;
-        // same page: pick the most specific one (Postcards rather than Collage)
-        if (a.hash === location.hash && (!exact || MENU[i][2] > exact.depth)) { exact = a; exact.depth = MENU[i][2]; }
+        if (a.hash === location.hash && MENU[i][2] > exactDepth) { exact = a; exactDepth = MENU[i][2]; }
       });
       var here = exact || sameFile;
       if (here) here.classList.add("here");
@@ -95,11 +111,9 @@ var MENU = [
     markHere();
     window.addEventListener("hashchange", markHere);
 
-    // place it right under the name, lined up on its right edge
+    // the menu opens right under the title (and its tabs)
     function place() {
-      var r = name.getBoundingClientRect();
-      menu.style.top = r.bottom + "px";
-      menu.style.right = (document.documentElement.clientWidth - r.right) + "px";
+      menu.style.top = (nav.getBoundingClientRect().bottom + 2) + "px";
     }
 
     var timer = null;
@@ -107,22 +121,31 @@ var MENU = [
       clearTimeout(timer);
       place();
       menu.classList.add("open");
+      btn.setAttribute("aria-expanded", "true");
     }
     function close(now) {
       clearTimeout(timer);
-      if (now === true) { menu.classList.remove("open"); return; }
-      timer = setTimeout(function () { menu.classList.remove("open"); }, 180);
+      var shut = function () { menu.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
+      if (now === true) shut(); else timer = setTimeout(shut, 220);
     }
 
-    [name, menu].forEach(function (el) {
-      el.addEventListener("mouseenter", open);
-      el.addEventListener("mouseleave", close);
+    // click or tap the icon: open / close
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (menu.classList.contains("open")) close(true); else open();
     });
-    // keyboard: tabbing onto the name opens it too
-    name.addEventListener("focus", open);
-    menu.addEventListener("focusin", open);
-    menu.addEventListener("focusout", close);
-    name.addEventListener("blur", close);
+    // mouse: hovering the icon or the menu keeps it open
+    var canHover = window.matchMedia("(hover: hover)").matches;
+    if (canHover) {
+      [btn, menu].forEach(function (el) {
+        el.addEventListener("mouseenter", open);
+        el.addEventListener("mouseleave", close);
+      });
+    }
+    // click anywhere else or press Esc: close
+    document.addEventListener("click", function (e) {
+      if (!menu.contains(e.target) && e.target !== btn) close(true);
+    });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(true); });
     window.addEventListener("resize", function () { if (menu.classList.contains("open")) place(); });
   }
@@ -131,7 +154,8 @@ var MENU = [
      underneath never runs into the title or the name. */
   function band() {
     if (document.body.classList.contains("home")) return;
-    var parts = [document.querySelector(".section-nav"), document.querySelector(".site-name")].filter(Boolean);
+    var parts = [document.querySelector(".section-nav"), document.querySelector(".site-name"),
+                 document.querySelector(".side-menu-btn")].filter(Boolean);
     if (!parts.length) return;
     var el = document.createElement("div");
     el.className = "top-band";
